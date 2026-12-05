@@ -8,23 +8,69 @@
 <style>
   html,body{margin:0;padding:0;height:100%;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
   body.dark{background:#111827;color:#e5e7eb;}
-  header{background:#0f2438;color:#fff;padding:10px 14px;}
+  header{background:#1e3a5f;color:#fff;padding:14px 16px 12px;}
+  body.dark header{background:#0f2438;}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;}
+  .chip{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 10px;font-size:11px;letter-spacing:.03em;}
+  .chip-right{margin-left:auto;}
   header h1{font-size:18px;margin:0 0 4px;}
   header p{margin:2px 0;font-size:13px;color:#cbd5e1;}
   header p b{color:#fff;}
-  .caveat{background:#422006;border:1px solid #a16207;color:#fde68a;border-radius:6px;
-    padding:6px 10px;margin:8px 14px 0;font-size:13px;}
-  body.dark .caveat{background:#422006;}
+  .caveat{background:#fef9c3;border:1px solid #eab308;color:#422006;border-radius:10px;
+    padding:10px 12px;margin:10px 14px 0;font-size:13px;line-height:1.55;}
+  body.dark .caveat{background:#422006;border-color:#a16207;color:#fde68a;}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;}
   .toolbar input,.toolbar select{padding:6px 8px;font-size:14px;border:1px solid #9ca3af;border-radius:6px;}
   body.dark .toolbar input,body.dark .toolbar select{background:#1f2937;color:#e5e7eb;border-color:#374151;}
   .toolbar button{padding:6px 12px;font-size:14px;border:1px solid #9ca3af;border-radius:6px;background:#fff;cursor:pointer;}
   body.dark .toolbar button{background:#1f2937;color:#e5e7eb;border-color:#374151;}
   .toolbar button.on{background:#2563eb;border-color:#2563eb;color:#fff;}
-  #map{height:calc(100% - 196px);min-height:420px;border-top:1px solid #374151;}
-  .legend{background:#fff;border:1px solid #9ca3af;border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.7;box-shadow:0 1px 5px rgba(0,0,0,.3);}
+  .toolbar button:hover{background:#eff6ff;}
+  body.dark .toolbar button:hover{background:#374151;}
+  body{display:flex;flex-direction:column;}
+  header,.caveat,.toolbar,footer{flex:0 0 auto;}
+  .baselabel{margin:8px 14px 0;font-size:12.5px;color:#4b5563;}
+  body.dark .baselabel{color:#9ca3af;}
+  #map{flex:1 1 auto;min-height:380px;border-top:1px solid #374151;}
+  .legend{background:rgba(255,255,255,.95);border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.45;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:250px;}
   body.dark .legend{background:rgba(31,41,55,.95);color:#e5e7eb;border-color:#4b5563;}
+  .legend h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+  .legend-head{display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;}
+  .legend-toggle{display:inline-block;border:1px solid #d1d5db;background:#fff;border-radius:6px;padding:1px 9px;cursor:pointer;font-size:14px;line-height:1.4;}
+  body.dark .legend-toggle{background:#1f2937;color:#e5e7eb;border-color:#4b5563;}
+  .legend-body{max-height:55vh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;}
+  .legend:not(.open) .legend-body{display:none;}
   .legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;}
+  .leaflet-popup-content-wrapper{border-radius:10px;}
+  .leaflet-top.leaflet-right{z-index:1001;}
+  .leaflet-control-layers-expanded .leaflet-control-layers-list{max-height:62vh;overflow-y:auto;}
+  .leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23555'%3E%3Cpath d='M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.26-7.38 5.73zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z'/%3E%3C/svg%3E");background-size:26px 26px;}
+  .leaflet-retina .leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23555'%3E%3Cpath d='M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.26-7.38 5.73zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z'/%3E%3C/svg%3E");background-size:26px 26px;}
+  .north{background:rgba(255,255,255,.95);border:1px solid #d1d5db;border-radius:50%;width:60px;height:60px;text-align:center;font-weight:800;box-shadow:0 1px 6px rgba(0,0,0,.15);cursor:pointer;}
+  .north .n-arrow{display:block;color:#dc2626;font-size:14px;line-height:1;margin-top:6px;}
+  .north .n-letter{display:block;font-size:13px;line-height:1.25;}
+  .north .n-dir{position:absolute;font-size:10px;font-weight:700;color:#6b7280;line-height:1;}
+  .north .n-e{right:6px;top:50%;margin-top:-5px;}
+  .north .n-s{bottom:4px;left:50%;margin-left:-4px;}
+  .north .n-w{left:6px;top:50%;margin-top:-5px;}
+  body.dark .north{background:rgba(31,41,55,.95);color:#e5e7eb;border-color:#4b5563;}
+  body.dark .north .n-dir{color:#9ca3af;}
+  .basemap-toggle{display:flex;flex-direction:column;width:76px;background:#fff;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.15);padding:0;}
+  .basemap-toggle img{width:76px;height:56px;object-fit:cover;display:block;}
+  .basemap-toggle span{font-size:11px;font-weight:700;padding:3px 4px;text-align:center;background:#fff;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  body.dark .basemap-toggle{background:#1f2937;border-color:#4b5563;}
+  body.dark .basemap-toggle span{background:#1f2937;color:#e5e7eb;}
+  .basemap-panel{position:absolute;left:86px;bottom:0;background:#fff;border:1px solid #d1d5db;border-radius:10px;box-shadow:0 1px 8px rgba(0,0,0,.25);padding:10px;display:none;z-index:1002;}
+  .basemap-panel.open{display:block;}
+  .basemap-panel h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
+  .basemap-grid{display:grid;grid-template-columns:repeat(5,84px);gap:8px;}
+  .basemap-opt{border:2px solid transparent;border-radius:8px;padding:0;cursor:pointer;background:#fff;overflow:hidden;}
+  .basemap-opt img{width:84px;height:60px;object-fit:cover;display:block;}
+  .basemap-opt span{display:block;font-size:11px;font-weight:600;padding:3px 2px;text-align:center;}
+  .basemap-opt.active{border-color:#2563eb;}
+  body.dark .basemap-panel{background:#1f2937;border-color:#4b5563;color:#e5e7eb;}
+  body.dark .basemap-opt{background:#1f2937;}
+  @media (max-width:760px){.legend{max-width:210px;}.basemap-grid{grid-template-columns:repeat(2,84px);}.basemap-panel{position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);}}
   .leaflet-popup-content{font-size:13px;line-height:1.5;margin:10px 12px;max-height:320px;overflow:auto;}
   .leaflet-popup-content b{font-size:13.5px;}
   .leaflet-popup-content .lbl{color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.04em;}
@@ -38,6 +84,13 @@
 </head>
 <body>
 <header>
+  <div class="chips">
+    <span class="chip">596 BANDARA DI TABEL</span>
+    <span class="chip">439 TAMPIL DI PETA</span>
+    <span class="chip">112 KKOP SIMULASI</span>
+    <span class="chip">86 FOOTPRINT LAmax</span>
+    <span class="chip chip-right">SIMULASI &middot; BUKAN DOKUMEN RESMI</span>
+  </div>
   <h1>Peta Nasional Bandara Indonesia — 439 Bandara</h1>
   <p><b>Tahap 1</b> &middot; Data: Tabel Bandara Indonesia (596 bandara, Ditjen Hubud + OurAirports, data terbuka) &middot; Titik = bandara dengan koordinat + elevasi &middot; Garis = runway (data OurAirports, bila tersedia)</p>
 </header>
@@ -53,6 +106,7 @@
   <span id="count"></span>
 </div>
 <div id="map"></div>
+<p class="baselabel" id="baselabel">Peta Dasar Aktif: Google Maps</p>
 <footer>Sumber: tabel-final-enriched.json (Tahap 1, 2026-12-05) &middot; 439 dari 596 bandara tampil (8 kecocokan meragukan + 145 tanpa kecocokan OurAirports + 4 tanpa elevasi tidak tampil — lihat LAPORAN-tahap1.md) &middot; Basemap &copy; Google / Esri / OpenStreetMap &middot; Leaflet 1.9.4 (lokal).</footer>
 <script src="leaflet-1.9.4.js"></script>
 <script>
@@ -62,6 +116,7 @@ var esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Wor
 var gsat = L.tileLayer('https://{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { subdomains: ['mt0','mt1','mt2','mt3'], maxZoom: 20, errorTileUrl: BLANK_TILE, attribution: 'Imagery &copy; Google' });
 var gmap = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { subdomains: ['mt0','mt1','mt2','mt3'], maxZoom: 20, errorTileUrl: BLANK_TILE, attribution: 'Map data &copy; Google' });
 var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, errorTileUrl: BLANK_TILE, attribution: '&copy; OpenStreetMap contributors' });
+var topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, errorTileUrl: BLANK_TILE, attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), and the GIS User Community' });
 var map = L.map('map', { layers: [gmap] }).setView([-2.5, 118], 5);
 
 function colorFor(p){
@@ -109,8 +164,79 @@ DATA.forEach(function(p){
 ptsLayer.addTo(map); rwyLayer.addTo(map);
 map.fitBounds(ptsLayer.getBounds().pad(0.05));
 var layerControl = L.control.layers(
-  { 'Google Maps': gmap, 'Google Satellite': gsat, 'Esri World Imagery': esri, 'OpenStreetMap': osm },
-  { 'Titik bandara': ptsLayer, 'Garis runway': rwyLayer }, { collapsed: false }).addTo(map);
+  {},
+  { 'Titik bandara': ptsLayer, 'Garis runway': rwyLayer }, { collapsed: true, position: 'topright' }).addTo(map);
+layerControl.getContainer().querySelector('.leaflet-control-layers-toggle').setAttribute('title', 'Pilih layer peta');
+layerControl.getContainer().querySelector('.leaflet-control-layers-toggle').setAttribute('aria-label', 'Pilih layer peta');
+
+/* ---- Kontrol basemap ala Google Maps: tombol thumbnail + panel pilihan ---- */
+var BASEMAPS = [
+  { key: 'gmap', name: 'Google Maps', layer: gmap, thumb: 'https://mt0.google.com/vt/lyrs=m&x=26&y=16&z=5' },
+  { key: 'gsat', name: 'Google Satellite', layer: gsat, thumb: 'https://mt0.google.com/vt/lyrs=s&x=26&y=16&z=5' },
+  { key: 'esri', name: 'Esri World Imagery', layer: esri, thumb: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/5/16/26' },
+  { key: 'topo', name: 'Topografi (Esri)', layer: topo, thumb: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/5/16/26' },
+  { key: 'osm', name: 'OpenStreetMap', layer: osm, thumb: 'https://tile.openstreetmap.org/5/26/16.png' }
+];
+var currentBase = BASEMAPS[0];
+function setBasemap(bm){
+  if (currentBase) map.removeLayer(currentBase.layer);
+  currentBase = bm;
+  map.addLayer(bm.layer);
+  var t = document.getElementById('basemap-toggle');
+  if (t){ t.querySelector('img').src = bm.thumb; t.querySelector('span').textContent = bm.name; }
+  var bl = document.getElementById('baselabel');
+  if (bl) bl.textContent = 'Peta Dasar Aktif: ' + bm.name;
+  document.querySelectorAll('.basemap-opt').forEach(function(el){ el.classList.toggle('active', el.getAttribute('data-key') === bm.key); });
+}
+var basemapCtl = L.control({ position: 'bottomleft' });
+basemapCtl.onAdd = function(){
+  var d = L.DomUtil.create('div', 'basemap-ctl');
+  var opts = BASEMAPS.map(function(bm){
+    return '<button type="button" class="basemap-opt' + (bm.key === currentBase.key ? ' active' : '') + '" data-key="' + bm.key + '"><img src="' + bm.thumb + '" alt="' + bm.name + '" loading="lazy"><span>' + bm.name + '</span></button>';
+  }).join('');
+  d.innerHTML = '<button type="button" class="basemap-toggle" id="basemap-toggle" title="Pilih peta dasar" aria-label="Pilih peta dasar"><img src="' + currentBase.thumb + '" alt=""><span>' + currentBase.name + '</span></button>' +
+    '<div class="basemap-panel" id="basemap-panel"><h4>Peta dasar</h4><div class="basemap-grid">' + opts + '</div></div>';
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.disableScrollPropagation(d);
+  d.querySelector('#basemap-toggle').addEventListener('click', function(){
+    document.getElementById('basemap-panel').classList.toggle('open');
+    if (document.getElementById('basemap-panel').classList.contains('open')){
+      var lg = document.querySelector('.legend');
+      if (lg){ lg.classList.remove('open'); var lb = lg.querySelector('.legend-toggle'); if (lb) lb.textContent = '+'; }
+    }
+  });
+  d.querySelectorAll('.basemap-opt').forEach(function(el){
+    el.addEventListener('click', function(){
+      var bm = null;
+      BASEMAPS.forEach(function(b){ if (b.key === el.getAttribute('data-key')) bm = b; });
+      if (bm){ setBasemap(bm); document.getElementById('basemap-panel').classList.remove('open'); }
+    });
+  });
+  return d;
+};
+basemapCtl.addTo(map);
+map.on('click', function(){ var p = document.getElementById('basemap-panel'); if (p) p.classList.remove('open'); });
+
+/* ---- Kompas: utara selalu di atas (peta Leaflet tidak berotasi); klik = kembali ke tampilan Indonesia ---- */
+var compass = L.control({ position: 'topright' });
+compass.onAdd = function(){
+  var d = L.DomUtil.create('div', 'north');
+  d.id = 'compass';
+  d.title = 'Utara di atas (peta tidak berotasi) \u2014 klik untuk kembali ke tampilan Indonesia';
+  d.setAttribute('role', 'button');
+  d.setAttribute('aria-label', 'Kembali ke tampilan Indonesia');
+  d.innerHTML = '<span class="n-arrow">&#9650;</span><span class="n-letter">U</span><span class="n-dir n-e">T</span><span class="n-dir n-s">S</span><span class="n-dir n-w">B</span>';
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.on(d, 'click', function(){
+    document.getElementById('prov').value = '';
+    document.getElementById('q').value = '';
+    applyFilter();
+  });
+  return d;
+};
+compass.addTo(map);
+
+L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
 
 /* ---- Layer simulasi Tahap 2 (KKOP) & Tahap 3a (kebisingan LAmax) ----
    Data dimuat terpisah (fetch) agar file HTML tetap ringan; butuh HTTP
@@ -184,18 +310,32 @@ loadSimLayers();
 var legend = L.control({ position: 'bottomright' });
 legend.onAdd = function(){
   var d = L.DomUtil.create('div', 'legend');
-  d.innerHTML = '<b>Panjang runway (Hubud)</b><br>' +
+  d.innerHTML = '<div class="legend-head"><h4>Legenda</h4><button class="legend-toggle" type="button" aria-label="Tampilkan/sembunyikan legenda">+</button></div><div class="legend-body">' +
+    '<b>Panjang runway (Hubud)</b><br>' +
     '<span class="dot" style="background:#16a34a"></span>&ge; 1.800 m (kode 4)<br>' +
     '<span class="dot" style="background:#2563eb"></span>1.200&ndash;1.799 m (kode 3)<br>' +
     '<span class="dot" style="background:#d97706"></span>800&ndash;1.199 m (kode 2)<br>' +
     '<span class="dot" style="background:#dc2626"></span>&lt; 800 m (kode 1)<br>' +
     '<span class="dot" style="background:#6b7280"></span>tidak diketahui<br>' +
     '<span style="color:#6b7280">Garis putus-putus = runway perkiraan</span><br>' +
-'<b>Layer simulasi (default mati)</b><br>' +
-'<span class="dot" style="background:#4338ca"></span>KKOP simulasi (SNI) — 7 zona<br>' +
-'<span class="dot" style="background:#dc2626"></span>Kebisingan LAmax Tinggi (&gt;85 dBA)<br>' +
-'<span class="dot" style="background:#eab308"></span>Kebisingan LAmax Rendah (70&ndash;85 dBA)<br>' +
-'<span style="color:#92400e">KKOP &amp; kebisingan = SIMULASI, bukan data resmi.</span>';
+    '<b>Layer simulasi (default mati)</b><br>' +
+    '<span class="dot" style="background:#4338ca"></span>KKOP simulasi (SNI) &mdash; 7 zona<br>' +
+    '<span class="dot" style="background:#dc2626"></span>Kebisingan LAmax Tinggi (&gt;85 dBA)<br>' +
+    '<span class="dot" style="background:#eab308"></span>Kebisingan LAmax Rendah (70&ndash;85 dBA)<br>' +
+    '<span style="color:#92400e">KKOP &amp; kebisingan = SIMULASI, bukan data resmi.</span></div>';
+  var btn = d.querySelector('.legend-toggle');
+  var toggleLegend = function(){
+    d.classList.toggle('open');
+    btn.textContent = d.classList.contains('open') ? '\u2013' : '+';
+    if (d.classList.contains('open')){
+      var bp = document.getElementById('basemap-panel');
+      if (bp) bp.classList.remove('open');
+    }
+  };
+  L.DomEvent.on(btn, 'click', function(e){ L.DomEvent.stopPropagation(e); toggleLegend(); });
+  L.DomEvent.on(d.querySelector('.legend-head'), 'click', toggleLegend);
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.disableScrollPropagation(d);
   return d;
 };
 legend.addTo(map);
