@@ -49,12 +49,7 @@
   .north{background:rgba(255,255,255,.95);border:1px solid #d1d5db;border-radius:50%;width:60px;height:60px;text-align:center;font-weight:800;box-shadow:0 1px 6px rgba(0,0,0,.15);cursor:pointer;}
   .north .n-arrow{display:block;color:#dc2626;font-size:14px;line-height:1;margin-top:6px;}
   .north .n-letter{display:block;font-size:13px;line-height:1.25;}
-  .north .n-dir{position:absolute;font-size:10px;font-weight:700;color:#6b7280;line-height:1;}
-  .north .n-e{right:6px;top:50%;margin-top:-5px;}
-  .north .n-s{bottom:4px;left:50%;margin-left:-4px;}
-  .north .n-w{left:6px;top:50%;margin-top:-5px;}
   body.dark .north{background:rgba(31,41,55,.95);color:#e5e7eb;border-color:#4b5563;}
-  body.dark .north .n-dir{color:#9ca3af;}
   .basemap-toggle{display:flex;flex-direction:column;width:76px;background:#fff;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;cursor:pointer;box-shadow:0 1px 6px rgba(0,0,0,.15);padding:0;}
   .basemap-toggle img{width:76px;height:56px;object-fit:cover;display:block;}
   .basemap-toggle span{font-size:11px;font-weight:700;padding:3px 4px;text-align:center;background:#fff;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -71,6 +66,20 @@
   body.dark .basemap-panel{background:#1f2937;border-color:#4b5563;color:#e5e7eb;}
   body.dark .basemap-opt{background:#1f2937;}
   @media (max-width:760px){.legend{max-width:210px;}.basemap-grid{grid-template-columns:repeat(2,84px);}.basemap-panel{position:fixed;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);}}
+  /* Skala ala Google Maps: garis tipis + tick di kedua ujung, teks jarak kecil di atas garis, tanpa kotak latar */
+  .leaflet-control-scale-line{background:transparent;border:none;border-bottom:2px solid #5f6368;border-left:2px solid #5f6368;border-right:2px solid #5f6368;box-shadow:none;color:#3c4043;font-size:10px;line-height:1.2;padding:0 3px 1px;text-align:center;}
+  body.dark .leaflet-control-scale-line{color:#e5e7eb;border-color:#e5e7eb;}
+  /* Basemap lebih kecil di HP (<=480px): tombol + panel mengecil */
+  @media (max-width:480px){
+    .basemap-toggle{width:56px;border-radius:6px;}
+    .basemap-toggle img{width:56px;height:40px;}
+    .basemap-toggle span{font-size:10px;padding:2px 3px;}
+    .basemap-panel{padding:6px;border-radius:8px;}
+    .basemap-panel h4{font-size:11px;margin:0 0 6px;}
+    .basemap-grid{grid-template-columns:repeat(2,64px);gap:6px;}
+    .basemap-opt img{width:64px;height:46px;}
+    .basemap-opt span{font-size:10px;padding:2px 1px;}
+  }
   .leaflet-popup-content{font-size:13px;line-height:1.5;margin:10px 12px;max-height:320px;overflow:auto;}
   .leaflet-popup-content b{font-size:13.5px;}
   .leaflet-popup-content .lbl{color:#6b7280;font-size:11px;text-transform:uppercase;letter-spacing:.04em;}
@@ -163,6 +172,25 @@ DATA.forEach(function(p){
 });
 ptsLayer.addTo(map); rwyLayer.addTo(map);
 map.fitBounds(ptsLayer.getBounds().pad(0.05));
+/* ---- Kompas: utara selalu di atas (peta Leaflet tidak berotasi); klik = kembali ke tampilan Indonesia ---- */
+var compass = L.control({ position: 'topright' });
+compass.onAdd = function(){
+  var d = L.DomUtil.create('div', 'north');
+  d.id = 'compass';
+  d.title = 'Utara di atas (peta tidak berotasi)';
+  d.setAttribute('role', 'button');
+  d.setAttribute('aria-label', 'Kembali ke tampilan Indonesia');
+  d.innerHTML = '<span class="n-arrow">&#9650;</span><span class="n-letter">U</span>';
+  L.DomEvent.disableClickPropagation(d);
+  L.DomEvent.on(d, 'click', function(){
+    document.getElementById('prov').value = '';
+    document.getElementById('q').value = '';
+    applyFilter();
+  });
+  return d;
+};
+compass.addTo(map);
+
 var layerControl = L.control.layers(
   {},
   { 'Titik bandara': ptsLayer, 'Garis runway': rwyLayer }, { collapsed: true, position: 'topright' }).addTo(map);
@@ -217,26 +245,8 @@ basemapCtl.onAdd = function(){
 basemapCtl.addTo(map);
 map.on('click', function(){ var p = document.getElementById('basemap-panel'); if (p) p.classList.remove('open'); });
 
-/* ---- Kompas: utara selalu di atas (peta Leaflet tidak berotasi); klik = kembali ke tampilan Indonesia ---- */
-var compass = L.control({ position: 'topright' });
-compass.onAdd = function(){
-  var d = L.DomUtil.create('div', 'north');
-  d.id = 'compass';
-  d.title = 'Utara di atas (peta tidak berotasi) \u2014 klik untuk kembali ke tampilan Indonesia';
-  d.setAttribute('role', 'button');
-  d.setAttribute('aria-label', 'Kembali ke tampilan Indonesia');
-  d.innerHTML = '<span class="n-arrow">&#9650;</span><span class="n-letter">U</span><span class="n-dir n-e">T</span><span class="n-dir n-s">S</span><span class="n-dir n-w">B</span>';
-  L.DomEvent.disableClickPropagation(d);
-  L.DomEvent.on(d, 'click', function(){
-    document.getElementById('prov').value = '';
-    document.getElementById('q').value = '';
-    applyFilter();
-  });
-  return d;
-};
-compass.addTo(map);
 
-L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(map);
+
 
 /* ---- Layer simulasi Tahap 2 (KKOP) & Tahap 3a (kebisingan LAmax) ----
    Data dimuat terpisah (fetch) agar file HTML tetap ringan; butuh HTTP
@@ -306,6 +316,11 @@ function loadSimLayers(){
   }).catch(function(e){ console.warn('Noise GeoJSON gagal dimuat:', e); });
 }
 loadSimLayers();
+
+/* Skala ala Google Maps: Leaflet menyisipkan kontrol sudut-bawah di atas
+   kontrol yang sudah ada, jadi skala ditambahkan SEBELUM legenda agar
+   tampil di bawah legenda, tepat di atas atribusi — posisi Google Maps. */
+L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
 
 var legend = L.control({ position: 'bottomright' });
 legend.onAdd = function(){
