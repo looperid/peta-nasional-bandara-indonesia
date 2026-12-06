@@ -6,7 +6,7 @@
 <title>Peta Nasional Bandara Indonesia — 439 Bandara (Simulasi)</title>
 <link rel="stylesheet" href="leaflet-1.9.4.css">
 <style>
-  html,body{margin:0;padding:0;height:100%;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+  html,body{margin:0;padding:0;min-height:100%;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f3f6fa;}
   body.dark{background:#111827;color:#e5e7eb;}
   header{background:#1e3a5f;color:#fff;padding:14px 16px 12px;}
   body.dark header{background:#0f2438;}
@@ -20,7 +20,10 @@
     padding:10px 12px;margin:10px 14px 0;font-size:13px;line-height:1.55;}
   body.dark .caveat{background:#422006;border-color:#a16207;color:#fde68a;}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 14px;}
-  .toolbar input,.toolbar select{padding:6px 8px;font-size:14px;border:1px solid #9ca3af;border-radius:6px;}
+  .toolbar input,.toolbar select{padding:6px 8px;font-size:14px;border:1px solid #9ca3af;border-radius:6px;background:#fff;}
+  #airport-select{max-width:min(360px,92vw);}
+  .toolbar label{font-size:13px;font-weight:600;color:#334155;}
+  body.dark .toolbar label{color:#cbd5e1;}
   body.dark .toolbar input,body.dark .toolbar select{background:#1f2937;color:#e5e7eb;border-color:#374151;}
   .toolbar button{padding:6px 12px;font-size:14px;border:1px solid #9ca3af;border-radius:6px;background:#fff;cursor:pointer;}
   body.dark .toolbar button{background:#1f2937;color:#e5e7eb;border-color:#374151;}
@@ -31,7 +34,9 @@
   header,.caveat,.toolbar,footer{flex:0 0 auto;}
   .baselabel{margin:8px 14px 0;font-size:12.5px;color:#4b5563;}
   body.dark .baselabel{color:#9ca3af;}
-  #map{flex:1 1 auto;min-height:380px;border-top:1px solid #374151;}
+  #map{height:min(68vh,720px);min-height:420px;margin:0 14px;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 2px 10px rgba(15,23,42,.12);z-index:0;}
+  body.dark #map{border-color:#374151;}
+  @media (max-width:760px){#map{height:58vh;min-height:380px;margin:0 8px;}}
   .legend{background:rgba(255,255,255,.95);border:1px solid #d1d5db;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.45;box-shadow:0 1px 6px rgba(0,0,0,.15);max-width:250px;}
   body.dark .legend{background:rgba(31,41,55,.95);color:#e5e7eb;border-color:#4b5563;}
   .legend h4{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;}
@@ -108,6 +113,34 @@
   body.dark .leaflet-popup-content .lbl{color:#9ca3af;}
   footer{padding:8px 14px;font-size:12px;color:#6b7280;}
   body.dark footer{color:#9ca3af;}
+  /* Dashboard di bawah peta: hasil analisis TIDAK menimpa layout peta */
+  .dashboard{padding:14px;display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:14px;align-items:start;}
+  .kpi-row{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+  .kpi{background:#fff;border:1px solid #dbe3ee;border-radius:12px;padding:10px 12px;box-shadow:0 1px 4px rgba(15,23,42,.06);}
+  .kpi b{display:block;font-size:20px;line-height:1.15;color:#1e3a5f;}
+  .kpi span{font-size:12px;color:#64748b;}
+  .dash-card{background:#fff;border:1px solid #dbe3ee;border-radius:14px;box-shadow:0 1px 6px rgba(15,23,42,.07);padding:14px 16px;}
+  .dash-card h2{margin:0 0 8px;font-size:16px;color:#1e3a5f;}
+  body.dark .kpi,body.dark .dash-card{background:#1f2937;border-color:#374151;color:#e5e7eb;}
+  body.dark .kpi b,body.dark .dash-card h2{color:#bfdbfe;}
+  body.dark .kpi span{color:#9ca3af;}
+  #analysis-panel{position:relative;font-size:13.5px;line-height:1.55;}
+  #analysis-panel h3{margin:0 28px 6px 0;font-size:16px;line-height:1.3;}
+  #analysis-panel h4{margin:14px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:#475569;}
+  body.dark #analysis-panel h4{color:#cbd5e1;}
+  #analysis-panel ul{margin:4px 0 0 18px;padding:0;}
+  #analysis-panel li{margin:3px 0;}
+  #analysis-close{position:absolute;right:0;top:0;border:1px solid #d1d5db;background:#fff;border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:16px;line-height:1;}
+  .analysis-badge{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e;}
+  .analysis-grid{display:grid;grid-template-columns:1fr auto;gap:2px 14px;max-width:640px;}
+  .analysis-muted{color:#6b7280;font-size:12px;}
+  body.dark #analysis-close{background:#111827;color:#e5e7eb;border-color:#4b5563;}
+  body.dark .analysis-muted{color:#9ca3af;}
+  .download-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .download-actions button{padding:8px 14px;font-size:14px;border:1px solid #9ca3af;border-radius:8px;background:#fff;cursor:pointer;}
+  .download-actions button:hover{background:#eff6ff;}
+  body.dark .download-actions button{background:#111827;color:#e5e7eb;border-color:#4b5563;}
+  @media (max-width:900px){.dashboard{grid-template-columns:1fr;padding:10px 8px;}.kpi-row{grid-template-columns:repeat(2,minmax(0,1fr));}}
   #count{font-size:13px;color:#374151;}
   body.dark #count{color:#d1d5db;}
 </style>
@@ -118,7 +151,7 @@
     <span class="chip">596 BANDARA DI TABEL</span>
     <span class="chip">439 TAMPIL DI PETA</span>
     <span class="chip">112 KKOP SIMULASI</span>
-    <span class="chip">86 FOOTPRINT LAmax</span>
+    <span class="chip">86 ZONASI LAmax 3 KATEGORI</span>
     <span class="chip chip-right">SIMULASI &middot; BUKAN DOKUMEN RESMI</span>
   </div>
   <h1>Peta Nasional Bandara Indonesia — 439 Bandara</h1>
@@ -126,17 +159,37 @@
 </header>
 <div class="caveat"><b>SIMULASI / VISUALISASI — BUKAN DOKUMEN RESMI.</b> Peta ini dibuat dari data terbuka (OurAirports &amp; daftar Hubud) untuk keperluan analisis dan portofolio. Koordinat OurAirports adalah titik referensi bandara (bukan ARP resmi), panjang runway memakai angka Hubud (bila ada), dan daftar &ldquo;dapat dilayani&rdquo; adalah uji amplop ARFL pada MTOW — bukan persetujuan operasional. Jangan dipakai sebagai dasar keputusan KKPR/keselamatan.</div>
 <div class="toolbar">
-  <input id="q" type="text" size="26" placeholder="Cari nama / ICAO / IATA…">
+  <input id="q" type="text" size="24" placeholder="Cari nama / ICAO / IATA…">
   <button id="btn-search" type="button">Cari</button>
+  <label for="airport-select">Pilih bandara</label>
+  <select id="airport-select" aria-label="Pilih bandara berdasarkan provinsi"><option value="">— Pilih bandara per provinsi —</option></select>
   <select id="prov"><option value="">Semua provinsi</option><option value="ACEH">Aceh</option><option value="BALI">Bali</option><option value="BANTEN">Banten</option><option value="BENGKULU">Bengkulu</option><option value="DAERAH ISTIMEWA YOGYAKARTA">Daerah Istimewa Yogyakarta</option><option value="DKI JAKARTA">Dki Jakarta</option><option value="GORONTALO">Gorontalo</option><option value="JAMBI">Jambi</option><option value="JAWA BARAT">Jawa Barat</option><option value="JAWA TENGAH">Jawa Tengah</option><option value="JAWA TIMUR">Jawa Timur</option><option value="KALIMANTAN BARAT">Kalimantan Barat</option><option value="KALIMANTAN SELATAN">Kalimantan Selatan</option><option value="KALIMANTAN TENGAH">Kalimantan Tengah</option><option value="KALIMANTAN TIMUR">Kalimantan Timur</option><option value="KALIMANTAN UTARA">Kalimantan Utara</option><option value="KEPULAUAN BANGKA BELITUNG">Kepulauan Bangka Belitung</option><option value="KEPULAUAN RIAU">Kepulauan Riau</option><option value="LAMPUNG">Lampung</option><option value="MALUKU">Maluku</option><option value="MALUKU UTARA">Maluku Utara</option><option value="NUSA TENGGARA BARAT">Nusa Tenggara Barat</option><option value="NUSA TENGGARA TIMUR">Nusa Tenggara Timur</option><option value="PAPUA">Papua</option><option value="PAPUA BARAT">Papua Barat</option><option value="PAPUA BARAT DAYA">Papua Barat Daya</option><option value="PAPUA PEGUNUNGAN">Papua Pegunungan</option><option value="PAPUA SELATAN">Papua Selatan</option><option value="PAPUA TENGAH">Papua Tengah</option><option value="RIAU">Riau</option><option value="SULAWESI BARAT">Sulawesi Barat</option><option value="SULAWESI SELATAN">Sulawesi Selatan</option><option value="SULAWESI TENGAH">Sulawesi Tengah</option><option value="SULAWESI TENGGARA">Sulawesi Tenggara</option><option value="SULAWESI UTARA">Sulawesi Utara</option><option value="SUMATERA BARAT">Sumatera Barat</option><option value="SUMATERA SELATAN">Sumatera Selatan</option><option value="SUMATERA UTARA">Sumatera Utara</option></select>
   <button id="btn-reset" type="button">Reset tampilan</button>
   <button id="btn-dark" type="button">Mode gelap</button>
-  <button id="btn-geojson" type="button">Unduh GeoJSON</button>
-  <button id="btn-csv" type="button">Unduh CSV</button>
   <span id="count"></span>
 </div>
 <div id="map"></div>
 <p class="baselabel" id="baselabel">Peta Dasar Aktif: Google Maps</p>
+<section class="dashboard" aria-label="Dashboard analisis bandara">
+  <div class="kpi-row">
+    <div class="kpi"><b>439</b><span>bandara tampil di peta</span></div>
+    <div class="kpi"><b>112</b><span>bandara dengan KKOP simulasi</span></div>
+    <div class="kpi"><b>86</b><span>bandara zonasi LAmax 3 kategori</span></div>
+    <div class="kpi"><b>3</b><span>pilot hitung bangunan (WIII, WAJJ, WAPS)</span></div>
+  </div>
+  <div class="dash-card" id="analysis-panel" aria-live="polite">
+    <button id="analysis-close" type="button" aria-label="Kosongkan hasil analisis">&times;</button>
+    <div id="analysis-content"><h3>Hasil Analisis Bandara</h3><p class="analysis-muted">Klik titik bandara di peta, cari nama/ICAO/IATA, atau pilih dari daftar bandara per provinsi. Hasil analisis KKOP, zonasi kebisingan, pilot bangunan, dan saran indikatif akan tampil di kolom dashboard ini — di bawah peta, tidak menimpa peta.</p></div>
+  </div>
+  <div class="dash-card">
+    <h2>Unduh Data</h2>
+    <p class="analysis-muted">Unduhan berisi 439 bandara yang tampil di peta beserta atribut ringkasnya.</p>
+    <div class="download-actions">
+      <button id="btn-geojson" type="button">Unduh GeoJSON</button>
+      <button id="btn-csv" type="button">Unduh CSV</button>
+    </div>
+  </div>
+</section>
 <footer>Sumber: tabel-final-enriched.json (Tahap 1, 2026-12-05) &middot; 439 dari 596 bandara tampil (8 kecocokan meragukan + 145 tanpa kecocokan OurAirports + 4 tanpa elevasi tidak tampil — lihat LAPORAN-tahap1.md) &middot; Basemap &copy; Google / Esri / OpenStreetMap &middot; Leaflet 1.9.4 (lokal).</footer>
 <script src="leaflet-1.9.4.js"></script>
 <script>
@@ -203,6 +256,8 @@ DATA.forEach(function(p){
     fillColor: colorFor(p), fillOpacity: .9 }).bindPopup(popupHtml(p), airportPopupOptions());
   m._p = p;
   m.on('click', function(){
+    syncAirportSelect(p);
+    showAnalysis(p);
     setTimeout(function(){
       if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
     }, 120);
@@ -235,6 +290,7 @@ compass.onAdd = function(){
   L.DomEvent.on(d, 'click', function(){
     document.getElementById('prov').value = '';
     document.getElementById('q').value = '';
+    buildAirportOptions('');
     applyFilter();
   });
   return d;
@@ -326,8 +382,9 @@ function kkopPopup(p){
   return h;
 }
 var NOISE_STYLE = {
-  'Tinggi': { color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.25 },
-  'Rendah': { color: '#eab308', weight: 1.5, fillColor: '#eab308', fillOpacity: 0.15 }
+  'Tinggi': { color: '#dc2626', weight: 2, fillColor: '#dc2626', fillOpacity: 0.28 },
+  'Sedang': { color: '#d97706', weight: 1.8, fillColor: '#f59e0b', fillOpacity: 0.22 },
+  'Rendah': { color: '#16a34a', weight: 1.5, fillColor: '#22c55e', fillOpacity: 0.14 }
 };
 function noisePopup(p){
   var h = '<b>Zona kebisingan LAmax — SIMULASI</b><br>';
@@ -335,11 +392,13 @@ function noisePopup(p){
   var ac = p.aircraft === 'A320-proxy' ? 'A320 (proxy model B737)' : p.aircraft;
   h += '<span class="lbl">Pesawat</span> ' + esc(ac) + '<br>';
   h += '<span class="lbl">Fase</span> ' + (p.phase === 'takeoff' ? 'Takeoff' : 'Approach/Apron') + '<br>';
-  h += '<span class="lbl">Zona</span> ' + esc(p.zone) + ' (' + (p.threshold_dba === 85 ? '&gt;85 dBA' : '70&ndash;85 dBA') + ')<br>';
-  h += '<span class="lbl">Radius</span> ' + p.radius_m.toLocaleString('id-ID') + ' m dari sumbu runway<br>';
+  h += '<span class="lbl">Kategori</span> ' + esc(p.zone) + ' (' + esc(p.dba_range || '') + ')<br>';
+  h += '<span class="lbl">Radius gelang</span> ' + Number(p.radius_inner_m || 0).toLocaleString('id-ID') + '&ndash;' + Number(p.radius_outer_m || p.radius_m).toLocaleString('id-ID') + ' m dari sumbu runway<br>';
+  if (p.lamax_outer_dba != null) h += '<span class="lbl">LAmax tepi luar</span> ' + Number(p.lamax_outer_dba).toLocaleString('id-ID') + ' dBA (model)<br>';
   if (p.proxy) h += 'Model A320 memakai kurva B737 sebagai proxy.<br>';
   if (p.length_only) h += 'Status kemampuan pesawat di bandara ini hanya lolos uji panjang runway (huruf ICAO bandara tak diketahui).<br>';
-  if (p.capped && p.radius_m === 100) h += 'Ambang 85 dBA tidak tercapai dalam model — zona dibatasi 100 m.<br>';
+  if (p.capped && p.zone === 'Tinggi') h += 'Ambang 85 dBA tidak tercapai dalam model — zona Tinggi dibatasi 100 m.<br>';
+  if (p.capped && p.zone === 'Sedang') h += 'Ambang 70 dBA di luar jangkauan model 5 km — tepi luar Sedang dibatasi 5.000 m; zona Rendah kosong pada fase ini.<br>';
   h += '<span style="color:#92400e">SIMULASI — model kebisingan ringkasan AI belum terverifikasi, bukan pengukuran lapangan.</span>';
   return h;
 }
@@ -357,7 +416,8 @@ function loadSimLayers(){
   fetch('noise-footprints.geojson').then(function(r){ return r.json(); }).then(function(gj){
     [ ['B737', 'B737 — LAmax (simulasi)'], ['ATR', 'ATR — LAmax (simulasi)'], ['A320-proxy', 'A320 (proxy B737) — LAmax (simulasi)'] ].forEach(function(cfg){
       var feats = gj.features.filter(function(f){ return f.properties.aircraft === cfg[0] && f.geometry && f.geometry.coordinates && f.geometry.coordinates.length; });
-      feats.sort(function(a, b){ return (a.properties.zone === 'Rendah' ? 0 : 1) - (b.properties.zone === 'Rendah' ? 0 : 1); });
+      var zoneOrder = { 'Rendah': 0, 'Sedang': 1, 'Tinggi': 2 };
+      feats.sort(function(a, b){ return (zoneOrder[a.properties.zone] || 0) - (zoneOrder[b.properties.zone] || 0); });
       var layer = L.geoJSON({ type: 'FeatureCollection', features: feats }, { pane: 'noisePane',
         style: function(f){ return NOISE_STYLE[f.properties.zone] || {}; },
         onEachFeature: function(f, l){ l.bindPopup(noisePopup(f.properties)); } });
@@ -365,6 +425,69 @@ function loadSimLayers(){
     });
   }).catch(function(e){ console.warn('Noise GeoJSON gagal dimuat:', e); });
 }
+
+/* ---- Panel analisis & saran indikatif per bandara ---- */
+var ANALYSIS = null;
+var selectedAirport = null;
+function fmtNum(v){ return v == null ? 'tidak tersedia' : Number(v).toLocaleString('id-ID'); }
+function showAnalysis(p){
+  selectedAirport = p;
+  var panel = document.getElementById('analysis-panel');
+  var box = document.getElementById('analysis-content');
+  if (!panel || !box) return;
+  var a = ANALYSIS && ANALYSIS.airports ? ANALYSIS.airports[String(p.no)] : null;
+  var h = '<h3>Analisis — ' + esc(p.nama) + ' (' + esc(p.icao || '-') + ')</h3>';
+  if (!a){
+    h += '<p class="analysis-muted">Analisis KKOP/kebisingan belum tersedia untuk bandara ini karena geometri runway atau model pesawat belum lengkap. Ini bukan berarti tidak ada dampak.</p>';
+    h += '<h4>Saran</h4><ul><li>Lengkapi heading, threshold, elevasi, dan data pergerakan aktual sebelum analisis KKOP/kebisingan.</li><li>Verifikasi batas dan ketinggian bangunan dengan dokumen resmi setempat.</li></ul>';
+  } else {
+    h += '<span class="analysis-badge">Prioritas skrining: ' + esc(a.screening_priority || '-') + '</span>';
+    if (a.kkop_available){
+      h += '<h4>KKOP simulasi</h4><div class="analysis-grid">';
+      h += '<span>Luas gabungan zona</span><b>' + fmtNum(a.kkop_union_area_ha) + ' ha</b>';
+      ['main','approach','accident_risk','inner_horizontal','conical','outer_horizontal'].forEach(function(k){
+        var z = a.kkop_zones && a.kkop_zones[k];
+        if (z) h += '<span>' + esc(z.label) + '</span><span>' + fmtNum(z.area_ha) + ' ha</span>';
+      });
+      h += '</div><p class="analysis-muted">' + esc(a.kkop_note || '') + '</p>';
+    }
+    if (a.noise){
+      var ca = a.noise.category_area_ha || {};
+      h += '<h4>Zonasi kebisingan LAmax 3 kategori</h4>';
+      h += '<p>Pesawat representatif: <b>' + esc(a.noise.representative_aircraft) + '</b> (keluarga tersedia: ' + esc((a.noise.families || []).join(', ')) + ')</p>';
+      h += '<div class="analysis-grid">';
+      h += '<span>Tinggi (&gt;85 dBA)</span><b>' + fmtNum(ca.Tinggi) + ' ha</b>';
+      h += '<span>Sedang (70–85 dBA)</span><b>' + fmtNum(ca.Sedang) + ' ha</b>';
+      h += '<span>Rendah (&lt;70 dBA)</span><b>' + fmtNum(ca.Rendah) + ' ha</b>';
+      h += '</div><p class="analysis-muted">' + esc(a.noise.note || '') + '</p>';
+    }
+    if (a.building_pilot){
+      var bp = a.building_pilot;
+      h += '<h4>Pilot bangunan terdampak</h4><div class="analysis-grid">';
+      if (bp.overture) h += '<span>Overture (gabungan sumber) di KKOP</span><b>' + fmtNum(bp.overture.kkop_union_count) + ' bangunan</b>';
+      if (bp.osm) h += '<span>OpenStreetMap di KKOP</span><b>' + fmtNum(bp.osm.kkop_union_count) + ' bangunan</b>';
+      if (bp.overture && bp.overture.noise_counts) h += '<span>Overture Tinggi/Sedang/Rendah</span><span>' + fmtNum(bp.overture.noise_counts.Tinggi) + ' / ' + fmtNum(bp.overture.noise_counts.Sedang) + ' / ' + fmtNum(bp.overture.noise_counts.Rendah) + '</span>';
+      if (bp.osm && bp.osm.noise_counts) h += '<span>OSM Tinggi/Sedang/Rendah</span><span>' + fmtNum(bp.osm.noise_counts.Tinggi) + ' / ' + fmtNum(bp.osm.noise_counts.Sedang) + ' / ' + fmtNum(bp.osm.noise_counts.Rendah) + '</span>';
+      h += '</div><p class="analysis-muted">Estimasi footprint terbuka; bukan jumlah persil resmi.</p>';
+    }
+    h += '<h4>Saran indikatif</h4><ul>';
+    (a.recommendations || []).forEach(function(r){ h += '<li>' + esc(r) + '</li>'; });
+    h += '</ul>';
+  }
+  h += '<p class="analysis-muted">Simulasi/skrining data terbuka — bukan dokumen resmi dan bukan dasar KKPR/AMDAL.</p>';
+  box.innerHTML = h;
+  panel.classList.add('open');
+}
+document.getElementById('analysis-close').addEventListener('click', function(){
+  selectedAirport = null;
+  document.getElementById('airport-select').value = '';
+  document.getElementById('analysis-content').innerHTML = '<h3>Hasil Analisis Bandara</h3><p class="analysis-muted">Klik titik bandara di peta, cari nama/ICAO/IATA, atau pilih dari daftar bandara per provinsi. Hasil analisis akan tampil di kolom dashboard ini.</p>';
+});
+fetch('analysis.json').then(function(r){ return r.json(); }).then(function(j){
+  ANALYSIS = j;
+  if (selectedAirport) showAnalysis(selectedAirport);
+}).catch(function(e){ console.warn('Analysis JSON gagal dimuat:', e); });
+
 loadSimLayers();
 
 /* Skala ala Google Maps: Leaflet menyisipkan kontrol sudut-bawah di atas
@@ -386,7 +509,8 @@ legend.onAdd = function(){
     '<b>Layer simulasi (default mati)</b><br>' +
     '<span class="dot" style="background:#4338ca"></span>KKOP simulasi (SNI) &mdash; 7 zona<br>' +
     '<span class="dot" style="background:#dc2626"></span>Kebisingan LAmax Tinggi (&gt;85 dBA)<br>' +
-    '<span class="dot" style="background:#eab308"></span>Kebisingan LAmax Rendah (70&ndash;85 dBA)<br>' +
+    '<span class="dot" style="background:#f59e0b"></span>Kebisingan LAmax Sedang (70&ndash;85 dBA)<br>' +
+    '<span class="dot" style="background:#22c55e"></span>Kebisingan LAmax Rendah (&lt;70 dBA, s.d. 5 km)<br>' +
     '<span style="color:#92400e">KKOP &amp; kebisingan = SIMULASI, bukan data resmi.</span></div>';
   var btn = d.querySelector('.legend-toggle');
   var toggleLegend = function(){
@@ -500,6 +624,58 @@ map.on('resize', function(){
   if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
 });
 
+/* ---- Dropdown nama bandara dikelompokkan per provinsi ---- */
+function titleCaseProv(s){
+  return String(s || '').toLowerCase().replace(/\b\w/g, function(c){ return c.toUpperCase(); })
+    .replace('Dki','DKI').replace('Di ','DI ');
+}
+function buildAirportOptions(provFilter){
+  var sel = document.getElementById('airport-select');
+  var current = sel.value;
+  sel.innerHTML = '<option value="">— Pilih bandara per provinsi —</option>';
+  var groups = {};
+  DATA.forEach(function(p){
+    if (provFilter && p.prov !== provFilter) return;
+    (groups[p.prov] = groups[p.prov] || []).push(p);
+  });
+  Object.keys(groups).sort().forEach(function(prov){
+    var og = document.createElement('optgroup');
+    og.label = titleCaseProv(prov) + ' (' + groups[prov].length + ')';
+    groups[prov].slice().sort(function(a,b){ return a.nama.localeCompare(b.nama,'id'); }).forEach(function(p){
+      var o = document.createElement('option');
+      o.value = String(p.no);
+      o.textContent = p.nama + (p.icao ? ' (' + p.icao + (p.iata ? '/' + p.iata : '') + ')' : '');
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+  if (current && sel.querySelector('option[value="' + current + '"]')) sel.value = current;
+}
+function syncAirportSelect(p){
+  var sel = document.getElementById('airport-select');
+  if (!sel.querySelector('option[value="' + p.no + '"]')) buildAirportOptions('');
+  sel.value = String(p.no);
+}
+function selectAirport(p){
+  document.getElementById('prov').value = '';
+  buildAirportOptions('');
+  applyFilter();
+  syncAirportSelect(p);
+  document.getElementById('q').value = p.nama;
+  map.setView([p.lat, p.lon], 12);
+  showAnalysis(p);
+  markers[p.no].openPopup();
+  setTimeout(function(){
+    if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
+  }, 120);
+}
+document.getElementById('airport-select').addEventListener('change', function(){
+  if (!this.value) return;
+  var p = DATA.find(function(x){ return String(x.no) === this.value; }.bind(this));
+  if (p) selectAirport(p);
+});
+buildAirportOptions('');
+
 var countEl = document.getElementById('count');
 function setCount(n, label){ countEl.textContent = n + ' bandara tampil' + (label ? ' — ' + label : ''); }
 setCount(DATA.length, 'dari 596 di tabel');
@@ -515,10 +691,15 @@ function applyFilter(){
   setCount(n, prov ? 'provinsi ' + prov : 'dari 596 di tabel');
   if (bounds.length) map.fitBounds(L.latLngBounds(bounds).pad(0.05));
 }
-document.getElementById('prov').addEventListener('change', applyFilter);
+document.getElementById('prov').addEventListener('change', function(){
+  buildAirportOptions(this.value);
+  applyFilter();
+});
 document.getElementById('btn-reset').addEventListener('click', function(){
   document.getElementById('prov').value = '';
   document.getElementById('q').value = '';
+  buildAirportOptions('');
+  document.getElementById('airport-select').value = '';
   applyFilter();
 });
 function doSearch(){
@@ -530,13 +711,7 @@ function doSearch(){
       (p.icao || '').toLowerCase().indexOf(q) !== -1;
   });
   if (!hit){ alert('Tidak ditemukan: ' + document.getElementById('q').value); return; }
-  document.getElementById('prov').value = '';
-  applyFilter();
-  map.setView([hit.lat, hit.lon], 12);
-  markers[hit.no].openPopup();
-  setTimeout(function(){
-    if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
-  }, 120);
+  selectAirport(hit);
 }
 document.getElementById('btn-search').addEventListener('click', doSearch);
 document.getElementById('q').addEventListener('keydown', function(e){ if (e.key === 'Enter') doSearch(); });
