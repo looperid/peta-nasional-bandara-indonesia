@@ -511,48 +511,75 @@ fetch('analysis.json').then(function(r){ return r.json(); }).then(function(j){
   if (selectedAirport) showAnalysis(selectedAirport);
 }).catch(function(e){ console.warn('Analysis JSON gagal dimuat:', e); });
 
-/* ---- Layer poligon bangunan pilot (WAPS, WAJJ, WIII per kuadran) ---- */
+/* ---- Layer poligon bangunan: tile kecil, hanya yang terlihat di layar ---- */
 var buildingsLayer = L.layerGroup();
-var buildingsLoaded = {};
-var BUILDING_FILES = [
-  { key:'WAPS', file:'buildings-WAPS.geojson.gz', bounds:[[-7.988691,131.19146],[-7.708073,131.483132]] },
-  { key:'WAJJ', file:'buildings-WAJJ.geojson.gz', bounds:[[-2.723427,140.373303],[-2.435037,140.665566]] },
-  { key:'WIII-q0', file:'buildings-WIII-q0.geojson.gz', bounds:[[-6.278445,106.507918],[-6.136461,106.658993]] },
-  { key:'WIII-q1', file:'buildings-WIII-q1.geojson.gz', bounds:[[-6.278445,106.658993],[-6.136461,106.810068]] },
-  { key:'WIII-q2', file:'buildings-WIII-q2.geojson.gz', bounds:[[-6.136461,106.507918],[-5.994476,106.658993]] },
-  { key:'WIII-q3', file:'buildings-WIII-q3.geojson.gz', bounds:[[-6.136461,106.658993],[-5.994476,106.810068]] }
-];
-function fetchGzipJson(url){
-  return fetch(url).then(function(r){
-    if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+var buildingTiles = null;          /* manifest */
+var buildingTileLayers = {};     /* file -> layer */
+var buildingTileLoading = {};
+function fetchTileJson(t){
+  return fetch(t.pack, { headers: { 'Range': 'bytes=' + t.offset + '-' + (t.offset + t.length - 1) } }).then(function(r){
+    if (!r.ok && r.status !== 206) throw new Error(t.pack + ' HTTP ' + r.status);
     if (typeof DecompressionStream === 'undefined') throw new Error('Browser tidak mendukung dekompresi gzip');
-    var stream = r.body.pipeThrough(new DecompressionStream('gzip'));
+    return r.arrayBuffer();
+  }).then(function(buf){
+    if (buf.byteLength > t.length) buf = buf.slice(t.offset, t.offset + t.length);
+    var stream = new Response(buf).body.pipeThrough(new DecompressionStream('gzip'));
     return new Response(stream).text();
-  }).then(function(t){ return JSON.parse(t); });
+  }).then(function(txt){ return JSON.parse(txt); });
 }
 function loadBuildingsInView(){
   if (!map.hasLayer(buildingsLayer)) return;
-  var view = map.getBounds();
-  BUILDING_FILES.forEach(function(cfg){
-    if (buildingsLoaded[cfg.key]) return;
-    if (!view.intersects(L.latLngBounds(cfg.bounds))) return;
-    if (cfg.key.indexOf('WIII') === 0 && map.getZoom() < 12) return;
-    buildingsLoaded[cfg.key] = 'loading';
-    fetchGzipJson(cfg.file).then(function(gj){
-      var layer = L.geoJSON(gj, {
-        renderer: L.canvas({ padding: 0.5 }),
-        style: { color:'#6d28d9', weight:0.6, fillColor:'#8b5cf6', fillOpacity:0.35 },
-        onEachFeature: function(f, l){
-          l.bindPopup('<b>Poligon bangunan</b> (' + cfg.key.split('-')[0] + ')<br>Sumber: ' + esc(f.properties.s || '-') + (f.properties.c ? '<br>Kelas: ' + esc(f.properties.c) : '') + '<br><span style="color:#6b7280">Footprint terbuka Overture, bukan persil resmi.</span>');
-        }
-      });
-      buildingsLayer.addLayer(layer);
-      buildingsLoaded[cfg.key] = gj.features.length;
-    }).catch(function(e){ buildingsLoaded[cfg.key] = null; console.warn('Poligon bangunan gagal dimuat:', cfg.file, e); });
-  });
+  if (map.getZoom() < 14) {
+    Object.keys(buildingTileLayers).forEach(function(f){ buildingsLayer.removeLayer(buildingTileLayers[f]); delete buildingTileLayers[f]; });
+    return;
+  }
+  function go(){
+    var view = map.getBounds();
+    var keep = view.pad(0.25);
+    Object.keys(buildingTileLayers).forEach(function(f){
+      var t = buildingTiles.filter(function(x){ return x.file === f; })[0];
+      if (!t || !keep.intersects(L.latLngBounds(t.bounds))) {
+        buildingsLayer.removeLayer(buildingTileLayers[f]); delete buildingTileLayers[f];
+      }
+    });
+    var center = map.getCenter();
+    var wanted = buildingTiles.filter(function(t){ return view.intersects(L.latLngBounds(t.bounds)); });
+    wanted.sort(function(a,b){
+      var ca = L.latLngBounds(a.bounds).getCenter(), cb = L.latLngBounds(b.bounds).getCenter();
+      return center.distanceTo(ca) - center.distanceTo(cb);
+    });
+    wanted.slice(0, 6).forEach(function(t){
+      if (buildingTileLayers[t.file] || buildingTileLoading[t.file]) return;
+      buildingTileLoading[t.file] = true;
+      fetchTileJson(t).then(function(gj){
+        delete buildingTileLoading[t.file];
+        if (!map.hasLayer(buildingsLayer) || map.getZoom() < 14) return;
+        if (!map.getBounds().pad(0.25).intersects(L.latLngBounds(t.bounds))) return;
+        var layer = L.geoJSON(gj, {
+          renderer: L.canvas({ padding: 0.5 }),
+          style: { color:'#6d28d9', weight:0.6, fillColor:'#8b5cf6', fillOpacity:0.35 },
+          onEachFeature: function(f, l){
+            l.bindPopup('<b>Poligon bangunan</b> (' + t.icao + ')<br>Sumber: ' + esc(f.properties.s || '-') + (f.properties.c ? '<br>Kelas: ' + esc(f.properties.c) : '') + '<br><span style="color:#6b7280">Footprint terbuka Overture, bukan persil resmi.</span>');
+          }
+        });
+        buildingTileLayers[t.file] = layer;
+        buildingsLayer.addLayer(layer);
+      }).catch(function(e){ delete buildingTileLoading[t.file]; console.warn('Tile bangunan gagal dimuat:', t.file, e); });
+    });
+  }
+  if (buildingTiles) { go(); return; }
+  fetch('buildings-tiles.json').then(function(r){ return r.json(); }).then(function(m){
+    buildingTiles = m.tiles; go();
+  }).catch(function(e){ console.warn('Manifest tile bangunan gagal dimuat:', e); });
 }
-layerControl.addOverlay(buildingsLayer, 'Poligon bangunan pilot (WIII/WAJJ/WAPS)');
+layerControl.addOverlay(buildingsLayer, 'Poligon Bangunan Terdampak (WIII/WAJJ/WAPS)');
 map.on('overlayadd', function(e){ if (e.layer === buildingsLayer) loadBuildingsInView(); });
+map.on('overlayremove', function(e){
+  if (e.layer === buildingsLayer) {
+    Object.keys(buildingTileLayers).forEach(function(f){ buildingsLayer.removeLayer(buildingTileLayers[f]); });
+    buildingTileLayers = {};
+  }
+});
 map.on('moveend', loadBuildingsInView);
 
 loadSimLayers();
@@ -578,7 +605,7 @@ legend.onAdd = function(){
     '<span class="dot" style="background:#dc2626"></span>Kebisingan LAmax Tinggi (&gt;85 dBA)<br>' +
     '<span class="dot" style="background:#f59e0b"></span>Kebisingan LAmax Sedang (70&ndash;85 dBA)<br>' +
     '<span class="dot" style="background:#22c55e"></span>Kebisingan LAmax Rendah (&lt;70 dBA, s.d. 5 km)<br>' +
-    '<span class="dot" style="background:#8b5cf6"></span>Poligon bangunan pilot WIII/WAJJ/WAPS (Overture; WIII tampil mulai zoom 12)<br>' +
+    '<span class="dot" style="background:#8b5cf6"></span>Poligon Bangunan Terdampak (WIII/WAJJ/WAPS) — WIII/WAJJ/WAPS (Overture; tampil mulai zoom 14)<br>' +
     '<span style="color:#92400e">KKOP &amp; kebisingan = SIMULASI, bukan data resmi.</span></div>';
   var btn = d.querySelector('.legend-toggle');
   var toggleLegend = function(){
