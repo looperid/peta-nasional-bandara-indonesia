@@ -175,7 +175,7 @@
     <div class="kpi"><b>439</b><span>bandara tampil di peta</span></div>
     <div class="kpi"><b>112</b><span>bandara dengan KKOP simulasi</span></div>
     <div class="kpi"><b>86</b><span>bandara zonasi LAmax 3 kategori</span></div>
-    <div class="kpi"><b>3</b><span>pilot hitung bangunan (WIII, WAJJ, WAPS)</span></div>
+    <div class="kpi"><b>112</b><span>bandara dengan hitung bangunan terdampak</span></div>
   </div>
   <div class="dash-card" id="analysis-panel" aria-live="polite">
     <button id="analysis-close" type="button" aria-label="Kosongkan hasil analisis">&times;</button>
@@ -187,6 +187,23 @@
     <div class="download-actions">
       <button id="btn-geojson" type="button">Unduh GeoJSON</button>
       <button id="btn-csv" type="button">Unduh CSV</button>
+    </div>
+  </div>
+  <div class="dash-card" id="glossary-card">
+    <h2>Penjelasan Istilah &amp; Kode</h2>
+    <div class="analysis-grid">
+      <span><b>Kode ICAO</b> (4 huruf)</span><span>Identitas bandara untuk penerbangan &amp; ATC. Contoh <b>WIII</b> = Soekarno Hatta, <b>WIRR</b> = Budiarto (Curug), <b>WAPS</b> = Mathilda Batlayeri, <b>WAJJ</b> = Sentani.</span>
+      <span><b>Awalan WA / WI / WR</b></span><span>Awalan kode ICAO untuk Indonesia. Huruf pertama <b>W</b> = kawasan Asia Tenggara maritim; dua huruf terakhir membedakan bandaranya.</span>
+      <span><b>Kode IATA</b> (3 huruf)</span><span>Kode untuk tiket &amp; bagasi penumpang. Contoh WIII = <b>CGK</b>, WIRR = <b>RTO</b>, WAPS = <b>SXK</b>, WAJJ = <b>DJJ</b>.</span>
+      <span><b>Kode referensi</b> (mis. 4E, 4C)</span><span>Angka = kelas panjang runway (4 = &ge;1.800 m); huruf = kelas bentang sayap pesawat (A terkecil s.d. F terbesar).</span>
+      <span><b>KKOP</b></span><span>Kawasan Keselamatan Operasi Penerbangan: area di sekitar bandara dengan batas ketinggian bangunan demi keselamatan lepas landas &amp; pendaratan.</span>
+      <span><b>KKBK</b></span><span>Kemungkinan Bahaya Kecelakaan: zona KKOP di ujung runway yang paling rawan, pemanfaatannya paling dibatasi.</span>
+      <span><b>LAmax (dBA)</b></span><span>Tingkat bunyi maksimum sesaat dari satu pergerakan pesawat, dalam desibel berbobot A. Bukan rata-rata dan bukan WECPNL kumulatif.</span>
+      <span><b>WECPNL</b></span><span>Indeks kebisingan kumulatif bandara dari jumlah pergerakan per tipe pesawat dan waktu operasi; belum dihitung di peta ini.</span>
+      <span><b>ARFL / MTOW</b></span><span>ARFL = panjang landasan yang dibutuhkan pesawat; MTOW = berat lepas landas maksimum. Daftar &ldquo;dapat dilayani&rdquo; adalah uji amplop keduanya.</span>
+      <span><b>Heading &amp; threshold</b></span><span>Heading = arah runway dalam derajat; threshold = titik awal runway yang dapat digunakan untuk pendaratan.</span>
+      <span><b>Footprint bangunan</b></span><span>Poligon tapak bangunan dari citra/data terbuka (Overture: OSM, Esri, Microsoft, Google). Bukan batas persil resmi.</span>
+      <span><b>Prioritas skrining</b></span><span>Urutan perhatian awal dari luas zona, kategori kebisingan, dan jumlah bangunan; bukan penilaian resmi risiko.</span>
     </div>
   </div>
 </section>
@@ -461,14 +478,20 @@ function showAnalysis(p){
       h += '<span>Rendah (&lt;70 dBA)</span><b>' + fmtNum(ca.Rendah) + ' ha</b>';
       h += '</div><p class="analysis-muted">' + esc(a.noise.note || '') + '</p>';
     }
-    if (a.building_pilot){
+    if (a.building_overture || a.building_pilot){
+      var bo = a.building_overture || (a.building_pilot && a.building_pilot.overture);
       var bp = a.building_pilot;
-      h += '<h4>Pilot bangunan terdampak</h4><div class="analysis-grid">';
-      if (bp.overture) h += '<span>Overture (gabungan sumber) di KKOP</span><b>' + fmtNum(bp.overture.kkop_union_count) + ' bangunan</b>';
-      if (bp.osm) h += '<span>OpenStreetMap di KKOP</span><b>' + fmtNum(bp.osm.kkop_union_count) + ' bangunan</b>';
-      if (bp.overture && bp.overture.noise_counts) h += '<span>Overture Tinggi/Sedang/Rendah</span><span>' + fmtNum(bp.overture.noise_counts.Tinggi) + ' / ' + fmtNum(bp.overture.noise_counts.Sedang) + ' / ' + fmtNum(bp.overture.noise_counts.Rendah) + '</span>';
-      if (bp.osm && bp.osm.noise_counts) h += '<span>OSM Tinggi/Sedang/Rendah</span><span>' + fmtNum(bp.osm.noise_counts.Tinggi) + ' / ' + fmtNum(bp.osm.noise_counts.Sedang) + ' / ' + fmtNum(bp.osm.noise_counts.Rendah) + '</span>';
-      h += '</div><p class="analysis-muted">Estimasi footprint terbuka; bukan jumlah persil resmi.</p>';
+      h += '<h4>Bangunan terdampak (estimasi)</h4><div class="analysis-grid">';
+      if (bo) h += '<span>Bangunan di gabungan KKOP (Overture)</span><b>' + fmtNum(bo.kkop_union_count) + ' bangunan</b>';
+      if (bo && bo.kkop_zone_counts){
+        var zl = {main:'Permukaan utama',approach:'Ancangan',accident_risk:'KKBK',transitional:'Transisi',inner_horizontal:'Horizontal-dalam',conical:'Kerucut',outer_horizontal:'Horizontal-luar'};
+        Object.keys(zl).forEach(function(k){
+          if (bo.kkop_zone_counts[k] != null) h += '<span>&nbsp;&nbsp;' + zl[k] + '</span><span>' + fmtNum(bo.kkop_zone_counts[k]) + '</span>';
+        });
+      }
+      if (bo && bo.noise_counts) h += '<span>Kebisingan Tinggi/Sedang/Rendah</span><span>' + fmtNum(bo.noise_counts.Tinggi) + ' / ' + fmtNum(bo.noise_counts.Sedang) + ' / ' + fmtNum(bo.noise_counts.Rendah) + '</span>';
+      if (bp && bp.osm) h += '<span>Pembanding OpenStreetMap di KKOP</span><span>' + fmtNum(bp.osm.kkop_union_count) + ' bangunan</span>';
+      h += '</div><p class="analysis-muted">Estimasi footprint terbuka Overture (OSM/Esri/Microsoft/Google); per zona tumpang tindih sehingga tidak boleh dijumlahkan; bukan jumlah persil resmi.</p>';
     }
     h += '<h4>Saran indikatif</h4><ul>';
     (a.recommendations || []).forEach(function(r){ h += '<li>' + esc(r) + '</li>'; });
@@ -487,6 +510,50 @@ fetch('analysis.json').then(function(r){ return r.json(); }).then(function(j){
   ANALYSIS = j;
   if (selectedAirport) showAnalysis(selectedAirport);
 }).catch(function(e){ console.warn('Analysis JSON gagal dimuat:', e); });
+
+/* ---- Layer poligon bangunan pilot (WAPS, WAJJ, WIII per kuadran) ---- */
+var buildingsLayer = L.layerGroup();
+var buildingsLoaded = {};
+var BUILDING_FILES = [
+  { key:'WAPS', file:'buildings-WAPS.geojson.gz', bounds:[[-7.988691,131.19146],[-7.708073,131.483132]] },
+  { key:'WAJJ', file:'buildings-WAJJ.geojson.gz', bounds:[[-2.723427,140.373303],[-2.435037,140.665566]] },
+  { key:'WIII-q0', file:'buildings-WIII-q0.geojson.gz', bounds:[[-6.278445,106.507918],[-6.136461,106.658993]] },
+  { key:'WIII-q1', file:'buildings-WIII-q1.geojson.gz', bounds:[[-6.278445,106.658993],[-6.136461,106.810068]] },
+  { key:'WIII-q2', file:'buildings-WIII-q2.geojson.gz', bounds:[[-6.136461,106.507918],[-5.994476,106.658993]] },
+  { key:'WIII-q3', file:'buildings-WIII-q3.geojson.gz', bounds:[[-6.136461,106.658993],[-5.994476,106.810068]] }
+];
+function fetchGzipJson(url){
+  return fetch(url).then(function(r){
+    if (!r.ok) throw new Error(url + ' HTTP ' + r.status);
+    if (typeof DecompressionStream === 'undefined') throw new Error('Browser tidak mendukung dekompresi gzip');
+    var stream = r.body.pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).text();
+  }).then(function(t){ return JSON.parse(t); });
+}
+function loadBuildingsInView(){
+  if (!map.hasLayer(buildingsLayer)) return;
+  var view = map.getBounds();
+  BUILDING_FILES.forEach(function(cfg){
+    if (buildingsLoaded[cfg.key]) return;
+    if (!view.intersects(L.latLngBounds(cfg.bounds))) return;
+    if (cfg.key.indexOf('WIII') === 0 && map.getZoom() < 12) return;
+    buildingsLoaded[cfg.key] = 'loading';
+    fetchGzipJson(cfg.file).then(function(gj){
+      var layer = L.geoJSON(gj, {
+        renderer: L.canvas({ padding: 0.5 }),
+        style: { color:'#6d28d9', weight:0.6, fillColor:'#8b5cf6', fillOpacity:0.35 },
+        onEachFeature: function(f, l){
+          l.bindPopup('<b>Poligon bangunan</b> (' + cfg.key.split('-')[0] + ')<br>Sumber: ' + esc(f.properties.s || '-') + (f.properties.c ? '<br>Kelas: ' + esc(f.properties.c) : '') + '<br><span style="color:#6b7280">Footprint terbuka Overture, bukan persil resmi.</span>');
+        }
+      });
+      buildingsLayer.addLayer(layer);
+      buildingsLoaded[cfg.key] = gj.features.length;
+    }).catch(function(e){ buildingsLoaded[cfg.key] = null; console.warn('Poligon bangunan gagal dimuat:', cfg.file, e); });
+  });
+}
+layerControl.addOverlay(buildingsLayer, 'Poligon bangunan pilot (WIII/WAJJ/WAPS)');
+map.on('overlayadd', function(e){ if (e.layer === buildingsLayer) loadBuildingsInView(); });
+map.on('moveend', loadBuildingsInView);
 
 loadSimLayers();
 
@@ -511,6 +578,7 @@ legend.onAdd = function(){
     '<span class="dot" style="background:#dc2626"></span>Kebisingan LAmax Tinggi (&gt;85 dBA)<br>' +
     '<span class="dot" style="background:#f59e0b"></span>Kebisingan LAmax Sedang (70&ndash;85 dBA)<br>' +
     '<span class="dot" style="background:#22c55e"></span>Kebisingan LAmax Rendah (&lt;70 dBA, s.d. 5 km)<br>' +
+    '<span class="dot" style="background:#8b5cf6"></span>Poligon bangunan pilot WIII/WAJJ/WAPS (Overture; WIII tampil mulai zoom 12)<br>' +
     '<span style="color:#92400e">KKOP &amp; kebisingan = SIMULASI, bukan data resmi.</span></div>';
   var btn = d.querySelector('.legend-toggle');
   var toggleLegend = function(){
