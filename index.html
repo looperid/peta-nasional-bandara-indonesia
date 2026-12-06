@@ -42,6 +42,15 @@
   .legend:not(.open) .legend-body{display:none;}
   .legend .dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;}
   .leaflet-popup-content-wrapper{border-radius:10px;}
+  /* Window keterangan bandara: 15% transparan (hasil uji keterbacaan; 30% membuat label kecil kurang kontras di atas peta ramai) dan di atas ikon menu bila terpaksa bersinggungan */
+  .leaflet-popup.airport-popup .leaflet-popup-content-wrapper{background:rgba(255,255,255,.85);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);}
+  .leaflet-popup.airport-popup .leaflet-popup-tip{background:rgba(255,255,255,.85);}
+  .leaflet-popup.airport-popup .leaflet-popup-content{max-height:min(320px,46vh);}
+  .leaflet-popup.airport-popup .leaflet-popup-content .lbl{color:#4b5563;}
+  body.dark .leaflet-popup.airport-popup .leaflet-popup-content-wrapper{background:rgba(31,41,55,.85);color:#e5e7eb;}
+  body.dark .leaflet-popup.airport-popup .leaflet-popup-tip{background:rgba(31,41,55,.85);}
+  body.dark .leaflet-popup.airport-popup .leaflet-popup-content .lbl{color:#cbd5e1;}
+  @media (max-width:480px){.leaflet-popup.airport-popup .leaflet-popup-content{max-height:38vh;}}
   .leaflet-top.leaflet-right{z-index:1001;}
   .leaflet-control-layers-expanded .leaflet-control-layers-list{max-height:62vh;overflow-y:auto;}
   .leaflet-control-layers-toggle{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23555'%3E%3Cpath d='M11.99 18.54l-7.37-5.73L3 14.07l9 7 9-7-1.63-1.26-7.38 5.73zM12 16l7.36-5.73L21 9l-9-7-9 7 1.63 1.27L12 16z'/%3E%3C/svg%3E");background-size:26px 26px;}
@@ -139,6 +148,7 @@ var gmap = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { s
 var osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, errorTileUrl: BLANK_TILE, attribution: '&copy; OpenStreetMap contributors' });
 var topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, errorTileUrl: BLANK_TILE, attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, TomTom, Intermap, iPC, USGS, FAO, NPS, NRCAN, GeoBase, Kadaster NL, Ordnance Survey, Esri Japan, METI, Esri China (Hong Kong), and the GIS User Community' });
 var map = L.map('map', { layers: [gmap] }).setView([-2.5, 118], 5);
+map.getPane('popupPane').style.zIndex = 1003;
 
 function colorFor(p){
   if (p.rwy == null) return '#6b7280';
@@ -163,12 +173,40 @@ function popupHtml(p){
   if (p.mq === 'name') h += '<span style="color:#92400e">Kecocokan OurAirports lewat nama saja (tautan terlemah).</span><br>';
   return h;
 }
+function airportPopupSize(size){
+  if (size.x <= 480){
+    return {
+      maxWidth: Math.min(232, Math.max(210, size.x - 158)),
+      maxHeight: Math.min(180, Math.max(160, Math.round(size.y * 0.47)))
+    };
+  }
+  if (size.x <= 760) return { maxWidth: 280, maxHeight: 240 };
+  return {
+    maxWidth: Math.max(240, Math.min(340, size.x - 88)),
+    maxHeight: Math.max(220, Math.min(320, Math.round(size.y * 0.52)))
+  };
+}
+function airportPopupOptions(){
+  var popupSize = airportPopupSize(map.getSize());
+  return {
+    className: 'airport-popup',
+    maxWidth: popupSize.maxWidth,
+    maxHeight: popupSize.maxHeight,
+    autoPanPaddingTopLeft: L.point(64, 12),
+    autoPanPaddingBottomRight: L.point(76, 104)
+  };
+}
 var ptsLayer = L.featureGroup(), rwyLayer = L.layerGroup();
 var markers = {};
 DATA.forEach(function(p){
   var m = L.circleMarker([p.lat, p.lon], { radius: 6, color: '#fff', weight: 1.5,
-    fillColor: colorFor(p), fillOpacity: .9 }).bindPopup(popupHtml(p));
+    fillColor: colorFor(p), fillOpacity: .9 }).bindPopup(popupHtml(p), airportPopupOptions());
   m._p = p;
+  m.on('click', function(){
+    setTimeout(function(){
+      if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
+    }, 120);
+  });
   ptsLayer.addLayer(m);
   markers[p.no] = m;
   if (p.le && p.he){
@@ -366,6 +404,102 @@ legend.onAdd = function(){
   return d;
 };
 legend.addTo(map);
+
+/* Window keterangan bandara digeser (dengan menggeser peta) ke posisi
+   terdekat yang tidak bersinggungan dengan ikon/panel menu. Panel menu yang
+   terbuka ditutup dulu agar ruangnya cukup. Bila ruangnya memang tidak
+   cukup, dipilih posisi dengan tumpang-tindih paling kecil; window tetap
+   di atas ikon dan 15% transparan. */
+var currentAirportPopup = null;
+function avoidAirportPopupOverlap(e){
+  var popup = e.popup;
+  var el = popup && popup.getElement();
+  if (!el || !el.classList.contains('airport-popup')) return;
+  currentAirportPopup = popup;
+  var legendEl = document.querySelector('.legend');
+  if (legendEl){
+    legendEl.classList.remove('open');
+    var legendBtn = legendEl.querySelector('.legend-toggle');
+    if (legendBtn) legendBtn.textContent = '+';
+  }
+  var basemapPanel = document.getElementById('basemap-panel');
+  if (basemapPanel) basemapPanel.classList.remove('open');
+  if (layerControl && layerControl.collapse) layerControl.collapse();
+  var popupSize = airportPopupSize(map.getSize());
+  popup.options.maxWidth = popupSize.maxWidth;
+  popup.options.maxHeight = popupSize.maxHeight;
+  popup.update();
+  setTimeout(function(){
+    el = popup.getElement();
+    if (!el || !map.hasLayer(popup)) return;
+    var mapRect = map.getContainer().getBoundingClientRect();
+    var pr = el.getBoundingClientRect();
+    var gap = 8;
+    var minX = mapRect.left + gap;
+    var minY = mapRect.top + gap;
+    var maxX = mapRect.right - pr.width - gap;
+    var maxY = mapRect.bottom - pr.height - gap;
+    if (maxX < minX || maxY < minY) return;
+    var selectors = [
+      '.leaflet-control-zoom',
+      '#compass',
+      '.leaflet-control-layers',
+      '.basemap-toggle',
+      '.basemap-panel.open',
+      '.legend',
+      '.leaflet-control-scale'
+    ];
+    var obstacles = [];
+    selectors.forEach(function(selector){
+      var control = document.querySelector(selector);
+      if (!control) return;
+      var style = window.getComputedStyle(control);
+      var r = control.getBoundingClientRect();
+      if (!r.width || !r.height || style.display === 'none' || style.visibility === 'hidden') return;
+      obstacles.push({
+        left: r.left - gap, top: r.top - gap,
+        right: r.right + gap, bottom: r.bottom + gap
+      });
+    });
+    function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+    var xs = [pr.left, minX, maxX];
+    var ys = [pr.top, minY, maxY];
+    obstacles.forEach(function(o){
+      xs.push(o.right, o.left - pr.width);
+      ys.push(o.bottom, o.top - pr.height);
+    });
+    xs = xs.map(function(x){ return clamp(x, minX, maxX); });
+    ys = ys.map(function(y){ return clamp(y, minY, maxY); });
+    var best = null;
+    xs.forEach(function(x){
+      ys.forEach(function(y){
+        var cand = { left: x, top: y, right: x + pr.width, bottom: y + pr.height };
+        var overlap = 0;
+        obstacles.forEach(function(o){
+          var ox = Math.max(0, Math.min(cand.right, o.right) - Math.max(cand.left, o.left));
+          var oy = Math.max(0, Math.min(cand.bottom, o.bottom) - Math.max(cand.top, o.top));
+          overlap += ox * oy;
+        });
+        var dist = Math.hypot(x - pr.left, y - pr.top);
+        var score = overlap * 1000 + dist;
+        if (!best || score < best.score){
+          best = { dx: x - pr.left, dy: y - pr.top, overlap: overlap, dist: dist, score: score };
+        }
+      });
+    });
+    if (best && (Math.abs(best.dx) > 1 || Math.abs(best.dy) > 1)){
+      map.panBy([-best.dx, -best.dy], { animate: true, duration: 0.25 });
+    }
+  }, 90);
+}
+map.on('popupopen', avoidAirportPopupOverlap);
+map.on('popupclose', function(e){
+  if (e.popup === currentAirportPopup) currentAirportPopup = null;
+});
+map.on('resize', function(){
+  if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
+});
+
 var countEl = document.getElementById('count');
 function setCount(n, label){ countEl.textContent = n + ' bandara tampil' + (label ? ' — ' + label : ''); }
 setCount(DATA.length, 'dari 596 di tabel');
@@ -400,6 +534,9 @@ function doSearch(){
   applyFilter();
   map.setView([hit.lat, hit.lon], 12);
   markers[hit.no].openPopup();
+  setTimeout(function(){
+    if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
+  }, 120);
 }
 document.getElementById('btn-search').addEventListener('click', doSearch);
 document.getElementById('q').addEventListener('keydown', function(e){ if (e.key === 'Enter') doSearch(); });
@@ -407,6 +544,7 @@ document.getElementById('btn-dark').addEventListener('click', function(){
   var dark = document.body.classList.toggle('dark');
   this.textContent = dark ? 'Mode terang' : 'Mode gelap';
   this.classList.toggle('on', dark);
+  if (currentAirportPopup) avoidAirportPopupOverlap({ popup: currentAirportPopup });
 });
 function download(name, text, type){
   var a = document.createElement('a');
